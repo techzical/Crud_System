@@ -1,194 +1,150 @@
 <?php
 include 'partials/header.php';
 
-//FETCH FEATURED POST FROM DATABASE
-
-$featured_query = "SELECT * FROM posts WHERE is_featured=1";
-$featured_result = mysqli_query($connection, $featured_query);
-$featured = mysqli_fetch_assoc($featured_result);
+//FETCH CURRENT USER POSTs FROM THE DATABASE
 
 
-//FETCH 9 POST FOR HOME PAGE
-$query = "SELECT * FROM posts ORDER BY date_time DESC LIMIT 9";
+$current_user_id = $_SESSION['user-id'];
+$query = "SELECT id, title, category_id FROM posts 
+WHERE author_id=$current_user_id ORDER BY id DESC";
+
 $posts = mysqli_query($connection, $query);
+
+
 ?>
 
 
-<!-------SHOW FEATURED POST IF THERE IS ANY---------->
-<?php if (mysqli_num_rows($featured_result) == 1) : ?>
-    <!-------FEATURED POST starts here---------->
-    <section class="featured">
-        <div class="container featured_container">
-            <div class="post_thumbnail">
-                <img src="./images/<?= $featured['thumbnail'] ?>">
-            </div>
-            <div class="post_info">
-                <?php
-                $category_id = $featured['category_id'];
-                $category_query = "SELECT * FROM categories WHERE id=$category_id";
-                $category_result = mysqli_query($connection, $category_query);
-                $category = mysqli_fetch_assoc($category_result);
+<!----------Manage Users------->
+<section class="dashboard">
+    <!--//ADD POST SUCCESS MESSAGE-->
+    <?php if (isset($_SESSION['add-post-success'])) : //shows if add post  was successful 
+    ?>
+        <div class="alert_message success container">
+            <p>
+                <?= $_SESSION['add-post-success'];
+                //DELETE AFER EXECUTING
+                unset($_SESSION['add-post-success']);
                 ?>
-                <a href="<?= ROOT_URL ?>category_posts.php?id=<?= $category['id'] ?>" class="category_button"><?= $category['title'] ?></a>
-                <h2 class="post_title"><a href="<?= ROOT_URL ?>post.php?id=<?= $featured['id'] ?>"><?= $featured['title'] ?></a></h2>
-                <p class="post_body">
-                    <?= substr($featured['body'], 0, 300) ?>...
-                </p>
-                <div class="post_author">
-                    <?php
-                    //FETCH AUTHOR FROM USERS TABLE USING AUTHOR_ID
-                    $author_id = $featured['author_id'];
-                    $author_query = "SELECT * FROM users WHERE id=$author_id";
-                    $author_result = mysqli_query($connection, $author_query);
-                    $author = mysqli_fetch_assoc($author_result);
-                    ?>
-                    <div class="post_author-avatar">
-                        <img src="./images/<?= $author['avatar'] ?>">
-                    </div>
-                    <div class="post_author-info">
-                        <h5>By: <?= "{$author['firstname']} {$author['lastname']}" ?></h5>
-
-                        <?php
-                        // Assuming $featured['date_time'] contains the timestamp
-                        $timestamp = strtotime($featured['date_time']);
-                        $current_time = time();
-                        $time_difference = $current_time - $timestamp;
-
-                        if ($time_difference < 60) {
-                            $output = "Just now";
-                        } elseif ($time_difference < 3600) {
-                            $minutes = floor($time_difference / 60);
-                            $output = ($minutes == 1) ? "1 minute ago" : $minutes . " minutes ago";
-                        } elseif ($time_difference < 86400) {
-                            $hours = floor($time_difference / 3600);
-                            $output = ($hours == 1) ? "1 hour ago" : $hours . " hours ago";
-                        } elseif ($time_difference < 604800) {
-                            $days = floor($time_difference / 86400);
-                            $output = ($days == 1) ? "1 day ago" : $days . " days ago";
-                        } elseif ($time_difference < 2592000) {
-                            $weeks = floor($time_difference / 604800);
-                            $output = ($weeks == 1) ? "1 week ago" : $weeks . " weeks ago";
-                        } else {
-                            $months = floor($time_difference / 2592000);
-                            $output = ($months == 1) ? "1 month ago" : $months . " months ago";
-                        }
-
-                        $formattedDate = date("M d, Y - H:i", $timestamp);
-                        ?>
-
-                        <small>
-                            <?= $output ?>.<br> <?= $formattedDate ?>
-                        </small>
-
-
-
-
-
-                    </div>
-                </div>
-            </div>
+            </p>
         </div>
-    </section>
+        <!--//EDIT POST SUCCESS MESSAGE-->
+    <?php elseif (isset($_SESSION['edit-post-success'])) : //shows if edit post  was successful 
+    ?>
+        <div class="alert_message success container">
+            <p>
+                <?= $_SESSION['edit-post-success'];
+                //DELETE AFER EXECUTING
+                unset($_SESSION['edit-post-success']);
+                ?>
+            </p>
+        </div>
 
-<?php endif ?>
-<!-------FEATURED POST ENDS---------->
+        <!--//EDIT POST ERROR MESSAGE-->
+    <?php elseif (isset($_SESSION['edit-post'])) : //shows if edit post  was NOT successful 
+    ?>
+        <div class="alert_message error container">
+            <p>
+                <?= $_SESSION['edit-post'];
+                //DELETE AFER EXECUTING
+                unset($_SESSION['edit-post']);
+                ?>
+            </p>
+        </div>
+
+        <!--//DELETE POST SUCCESS MESSAGE-->
+    <?php elseif (isset($_SESSION['delete-post-success'])) : //shows if delete post  was successful 
+    ?>
+        <div class="alert_message success container">
+            <p>
+                <?= $_SESSION['delete-post-success'];
+                //DELETE AFER EXECUTING
+                unset($_SESSION['delete-post-success']);
+                ?>
+            </p>
+        </div>
+    <?php endif ?>
+
+    <div class="container dashboard_container">
+        <button id="show_sidebar-btn" class="sidebar_toogle">
+            <i class="uil uil-angle-right-b"></i></button>
+        <button id="hide_sidebar-btn" class="sidebar_toogle">
+            <i class="uil uil-angle-left-b"></i></button>
+        <aside>
+            <ul>
+                <li><a href="add_post.php"><i class="uil uil-pen"></i>
+                        <h5>Add Post</h5>
+                    </a></li>
+
+                <li><a href="index.php" class="active"><i class="uil uil-create-dashboard"></i>
+                        <h5>Manage Post</h5>
+                    </a></li>
+                <?php if (isset($_SESSION['user_is_admin'])) : ?>
 
 
+                    <li><a href="add_user.php"><i class="uil uil-user-plus"></i>
+                            <h5>Add User</h5>
+                        </a></li>
 
-<section class="posts <?= $featured ? '' : 'section_extra-margin' ?>">
-    <div class="container posts_container">
-        <?php while ($post = mysqli_fetch_assoc($posts)) : ?>
-            <article class="post">
-                <div class="post_thumbnail">
-                    <img src="./images/<?= $post['thumbnail'] ?>">
-                </div>
-                <div class="post_info">
-                    <?php
-                    // FETCH CATEGORY FROM CATEGORIES TABLE USING CATEGORY_ID
-                    $category_id = $post['category_id'];
-                    $category_query = "SELECT * FROM categories WHERE id=$category_id";
-                    $category_result = mysqli_query($connection, $category_query);
-                    $category = mysqli_fetch_assoc($category_result);
-                    ?>
+                    <li><a href="manage_users.php"><i class="uil uil-users-alt"></i>
+                            <h5>Manage User</h5>
+                        </a></li>
 
-                    <a href="<?= ROOT_URL ?>category_posts.php?id=<?= $post['category_id'] ?>" class="category_button"><?= $category['title'] ?></a>
-                    <h3 class="post_title"><a href="<?= ROOT_URL ?>post.php?id=<?= $post['id'] ?>"><?= $post['title'] ?></a></h3>
-                    <p class="post_body">
-                        <?= substr($post['body'], 0, 150) ?>...
-                    </p>
-                    <div class="post_author">
-                    <?php
-                    //FETCH AUTHOR FROM USERS TABLE USING AUTHOR_ID
-                    $author_id = $post['author_id'];
-                    $author_query = "SELECT * FROM users WHERE id=$author_id";
-                    $author_result = mysqli_query($connection, $author_query);
-                    $author = mysqli_fetch_assoc($author_result);
-                    ?>
-                        <div class="post_author-avatar">
-                            <img src="./images/<?= $author['avatar'] ?>">
-                        </div>
-                        <div class="post_author-info">
-                        <h5>By: <?= "{$author['firstname']} {$author['lastname']}" ?></h5>
+                    <li><a href="add_category.php"><i class="uil uil-folder-plus"></i>
+                            <h5>Add Category</h5>
+                        </a></li>
+
+                    <li><a href="manage_categories.php"><i class="uil uil-list-ul"></i>
+                            <h5>Manage Categories</h5>
+                        </a></li>
+                <?php endif ?>
+            </ul>
+        </aside>
+
+        <main>
+            <h2>Manage Posts</h2>
+            <!--IF NO POSTS FOUND-->
+            <?php if (mysqli_num_rows($posts) > 0) : ?>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th>Edit</th>
+                            <th>Delete</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!--LOOP THROUGH AND DISPLAY POSTS-->
+                        <?php while ($post = mysqli_fetch_assoc($posts)) : ?>
+                            <!--GET CATEGORY TITLE OF ECAH POST FROM CATEGORIES TABLE-->
                             <?php
-                            // Assuming $featured['date_time'] contains the timestamp
-                            $timestamp = strtotime($post['date_time']);
-                            $current_time = time();
-                            $time_difference = $current_time - $timestamp;
+                            $category_id = $post['category_id'];
+                            $category_query = "SELECT title FROM categories WHERE id=$category_id";
+                            $category_result = mysqli_query($connection, $category_query);
+                            $category = mysqli_fetch_assoc($category_result);
 
-                            if ($time_difference < 60) {
-                                $output = "Just now";
-                            } elseif ($time_difference < 3600) {
-                                $minutes = floor($time_difference / 60);
-                                $output = ($minutes == 1) ? "1 minute ago" : $minutes . " minutes ago";
-                            } elseif ($time_difference < 86400) {
-                                $hours = floor($time_difference / 3600);
-                                $output = ($hours == 1) ? "1 hour ago" : $hours . " hours ago";
-                            } elseif ($time_difference < 604800) {
-                                $days = floor($time_difference / 86400);
-                                $output = ($days == 1) ? "1 day ago" : $days . " days ago";
-                            } elseif ($time_difference < 2592000) {
-                                $weeks = floor($time_difference / 604800);
-                                $output = ($weeks == 1) ? "1 week ago" : $weeks . " weeks ago";
-                            } else {
-                                $months = floor($time_difference / 2592000);
-                                $output = ($months == 1) ? "1 month ago" : $months . " months ago";
-                            }
-
-                            $formattedDate = date("M d, Y - H:i", $timestamp);
                             ?>
 
-                            <small>
-                                <?= $output ?>.<br> <?= $formattedDate ?>
-                            </small>
-
-                        </div>
-                    </div>
-                </div>
-            </article>
-        <?php endwhile ?>
+                            <tr>
+                                <td><?= $post['title'] ?></td>
+                                <td><?= $category['title'] ?></td>
+                                <td><a href="<?= ROOT_URL ?>admin/edit_post.php?id=<?= $post['id'] ?>" class="btn sm">Edit</a></td>
+                                <td><a href="<?= ROOT_URL ?>admin/delete_post.php?id=<?= $post['id'] ?>" class="btn sm danger">Delete</a></td>
+                            </tr>
+                        <?php endwhile ?>
+                    </tbody>
+                </table>
+                <!--DISPLAY IF NO POSTS FOUND-->
+            <?php else : ?>
+                <div class="alert_message error"><?= "No posts found" ?></div>
+            <?php endif ?>
+        </main>
     </div>
 </section>
-<!-------POSTS ENDS---------->
 
-
-
-<!-------CATEGORY BUTTONS STARTS---------->
-<section class="category_buttons">
-    <div class="container category_button-container">
-        <?php
-          $all_categories_query = "SELECT * FROM categories";
-          $all_categories = mysqli_query($connection, $all_categories_query);
-        ?>
-        <?php while ($category = mysqli_fetch_assoc($all_categories)) : ?>
-        <a href="<?= ROOT_URL ?>category_posts.php?id=<?= $category['id'] ?>" 
-        class="category_button"><?= $category['title'] ?></a>
-        <?php endwhile ?>
-    </div>
-</section>
-<!-------CATEGORY BUTTONS ENDS---------->
-
+<!-----Manage Categories Ends--------->
 
 <?php
-include 'partials/footer.php';
+include '../partials/footer.php';
 
 ?>
